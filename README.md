@@ -1,175 +1,68 @@
-# wine-quality-prediction
-#wine quality prediction usin randomforest and boosting.
+# Wine Quality Prediction
 
-[random_forest_boosting (3).pdf](https://github.com/youneshiraji/wine-quality-prediction/files/14069590/random_forest_boosting.3.pdf)
+Predicting whether a red wine is **good or bad** from its physicochemical properties, using **Random Forest** and **Gradient Boosting**.
 
+## Goal
 
+Each wine has 11 lab measurements (acidity, sugar, sulphates, alcohol, ...) and a quality score from 0 to 10 given by experts. The wines are split into two classes:
 
+- **good**: quality > 5 (scores 6, 7, 8): 855 wines
+- **bad**: quality ≤ 5 (scores 3, 4, 5): 744 wines
 
+The models then learn to predict this good/bad label directly from the measurements.
 
-    import pandas as pd
-    data = pd.read_csv('wine.csv',skiprows=35)
-    print(data.info())
+## Dataset
 
-    <class 'pandas.core.frame.DataFrame'>
-    RangeIndex: 1599 entries, 0 to 1598
-    Data columns (total 12 columns):
-     #   Column                Non-Null Count  Dtype  
-    ---  ------                --------------  -----  
-     0   fixed acidity         1599 non-null   float64
-     1   volatile acidity      1599 non-null   float64
-     2   citric acid           1599 non-null   float64
-     3   residual sugar        1599 non-null   float64
-     4   chlorides             1599 non-null   float64
-     5   free sulfur dioxide   1599 non-null   float64
-     6   total sulfur dioxide  1599 non-null   float64
-     7   density               1599 non-null   float64
-     8   pH                    1599 non-null   float64
-     9   sulphates             1599 non-null   float64
-     10  alcohol               1599 non-null   float64
-     11  quality               1599 non-null   int64  
-    dtypes: float64(11), int64(1)
-    memory usage: 150.0 KB
-    None
+[Wine Quality](https://archive.ics.uci.edu/dataset/186/wine+quality) (red wine subset) from the UCI Machine Learning Repository: 1,599 Portuguese "Vinho Verde" red wines, 11 features, included in [`data/winequality-red.csv`](data/winequality-red.csv).
 
-    X = data.drop('quality', axis=1)
-    y = data['quality']
+> Cortez, P., Cerdeira, A., Almeida, F., Matos, T., & Reis, J. (2009). *Wine Quality* [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C56S3T (license: CC BY 4.0)
 
-    from sklearn.ensemble import RandomForestClassifier
-    from sklearn.model_selection import train_test_split
-    import pandas as pd
+## Method
 
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+1. Convert the quality score into the good/bad label.
+2. Split the data: 80% training, 20% test (stratified, so both sets keep the same good/bad ratio).
+3. Tune each model with a 5-fold cross-validated grid search (`GridSearchCV`).
+4. Evaluate the best version of each model on the test set (accuracy, precision, recall, F1, confusion matrix).
+5. Look at which measurements matter most (feature importance).
 
-    model = RandomForestClassifier(n_estimators=100, random_state=42)
+## Results
 
-    model.fit(X_train, y_train)
+Test set: 320 wines.
 
-    predictions = model.predict(X_test)
+| Model | Best hyperparameters | Accuracy | F1 (good) | F1 (bad) |
+|---|---|---|---|---|
+| **Random Forest** | `n_estimators=300`, `max_depth=None` | **0.81** | **0.82** | **0.80** |
+| Gradient Boosting | `n_estimators=100`, `learning_rate=0.1`, `max_depth=5` | 0.80 | 0.81 | 0.79 |
 
-    # On a appliquez le seuil pour classer comme "good" ou "bad", si quality>6 alors c'est good sinon c'est bad.
-    seuil_classification = 5
-    predictions_classe = ['good' if p > seuil_classification else 'bad' for p in predictions]
+Both models correctly classify about **4 wines out of 5**, with balanced performance on good and bad wines.
 
-    print(predictions_classe)
+<p>
+  <img src="figures/confusion_random_forest.png" width="45%" alt="Confusion matrix of the Random Forest model">
+  <img src="figures/feature_importance.png" width="52%" alt="Feature importance of the Random Forest model">
+</p>
 
-    ['bad', 'bad', 'bad', 'bad', 'good', 'bad', 'bad', 'bad', 'good', 'good', 'good', 'bad', 'good', 'bad', 'good', 'good', 'bad', 'good', 'good', 'bad', 'bad', 'good', 'bad', 'good', 'bad', 'good', 'good', 'bad', 'bad', 'good', 'bad', 'good', 'good', 'good', 'good', 'bad', 'good', 'good', 'bad', 'good', 'bad', 'bad', 'good', 'bad', 'good', 'good', 'good', 'good', 'bad', 'good', 'bad', 'bad', 'good', 'good', 'bad', 'good', 'good', 'bad', 'good', 'bad', 'good', 'good', 'good', 'bad', 'good', 'good', 'good', 'good', 'good', 'bad', 'good', 'bad', 'good', 'good', 'good', 'bad', 'good', 'bad', 'good', 'good', 'bad', 'good', 'bad', 'good', 'good', 'good', 'bad', 'good', 'good', 'bad', 'good', 'good', 'bad', 'bad', 'bad', 'bad', 'bad', 'good', 'bad', 'good', 'bad', 'bad', 'good', 'good', 'good', 'good', 'good', 'bad', 'good', 'bad', 'good', 'bad', 'good', 'bad', 'bad', 'good', 'bad', 'bad', 'bad', 'good', 'good', 'good', 'good', 'bad', 'good', 'bad', 'good', 'bad', 'bad', 'good', 'good', 'bad', 'bad', 'good', 'good', 'bad', 'bad', 'bad', 'bad', 'good', 'good', 'good', 'good', 'bad', 'good', 'bad', 'bad', 'good', 'good', 'bad', 'good', 'good', 'bad', 'bad', 'good', 'bad', 'good', 'good', 'bad', 'good', 'good', 'good', 'good', 'bad', 'bad', 'good', 'good', 'bad', 'bad', 'bad', 'bad', 'bad', 'good', 'bad', 'good', 'good', 'good', 'bad', 'bad', 'bad', 'bad', 'good', 'bad', 'good', 'bad', 'good', 'good', 'good', 'good', 'bad', 'good', 'good', 'bad', 'good', 'good', 'bad', 'bad', 'good', 'bad', 'good', 'bad', 'bad', 'bad', 'bad', 'good', 'bad', 'bad', 'good', 'good', 'good', 'good', 'bad', 'bad', 'good', 'good', 'good', 'good', 'bad', 'good', 'good', 'good', 'good', 'good', 'good', 'good', 'bad', 'bad', 'good', 'bad', 'bad', 'bad', 'bad', 'good', 'good', 'bad', 'good', 'bad', 'good', 'good', 'bad', 'bad', 'bad', 'good', 'good', 'bad', 'good', 'good', 'good', 'good', 'bad', 'good', 'bad', 'bad', 'good', 'good', 'bad', 'bad', 'bad', 'good', 'good', 'good', 'good', 'bad', 'good', 'good', 'good', 'bad', 'bad', 'good', 'good', 'bad', 'good', 'bad', 'good', 'good', 'good', 'good', 'good', 'good', 'good', 'good', 'bad', 'bad', 'bad', 'bad', 'good', 'bad', 'good', 'bad', 'good', 'bad', 'good', 'good', 'bad', 'bad', 'good', 'bad', 'good', 'good', 'good', 'bad', 'bad', 'good', 'good', 'good', 'bad', 'good', 'good', 'good', 'good', 'good', 'good', 'good', 'good', 'good', 'good', 'bad', 'bad', 'good', 'bad']
+**Alcohol**, **sulphates** and **volatile acidity** are the most important measurements: wines with more alcohol and sulphates, and less volatile acidity (a vinegar taste), tend to get better scores.
 
-    # On a ajoutez une nouvelle colonne 'quality' au DataFrame
-    X_test_with_quality = X_test.copy()
-    X_test_with_quality['quality'] = predictions_classe
+## Report
 
-    print(X_test_with_quality[['quality']])
+The original project report (in French): [random_forest_boosting.pdf](https://github.com/youneshiraji/wine-quality-prediction/files/14069590/random_forest_boosting.3.pdf).
+Its numbers differ from the ones above, because the report measured the prediction of the exact score (3 to 8) rather than good/bad.
 
-         quality
-    803      bad
-    124      bad
-    350      bad
-    682      bad
-    1326    good
-    ...      ...
-    1259    good
-    1295     bad
-    1155     bad
-    963     good
-    704      bad
+## How to run
 
-    [320 rows x 1 columns]
+```bash
+pip install -r requirements.txt
+python wine_quality.py
+```
 
-    from sklearn.metrics import precision_score, recall_score, f1_score
+Results are printed in the terminal and the charts are saved in `figures/`.
 
-    # Précision
-    precision = precision_score(y_test, predictions, average='weighted')
-    print(f'Précision : {precision * 100}%')
+## Project structure
 
-    # Rappel
-    recall = recall_score(y_test, predictions, average='weighted')
-    print(f'Rappel : {recall * 100}%')
+```
+data/winequality-red.csv   # dataset (";" separated)
+wine_quality.py            # training, tuning, evaluation and charts
+figures/                   # confusion matrices and feature importance
+```
 
-    # F1-Score
-    f1 = f1_score(y_test, predictions, average='weighted')
-    print(f'F1-Score : {f1 * 100}%')
-
-    Précision : 63.198150012584954%
-    Rappel : 65.9375%
-    F1-Score : 64.42498546491974%
-
-    /usr/local/lib/python3.10/dist-packages/sklearn/metrics/_classification.py:1344: UndefinedMetricWarning: Precision is ill-defined and being set to 0.0 in labels with no predicted samples. Use `zero_division` parameter to control this behavior.
-      _warn_prf(average, modifier, msg_start, len(result))
-
-    import pandas as pd
-    from sklearn.ensemble import GradientBoostingClassifier
-    from sklearn.model_selection import train_test_split, GridSearchCV
-    from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
-    import matplotlib.pyplot as plt
-    import seaborn as sns
-
-    # Charger les données
-    data = pd.read_csv('wine.csv', skiprows=35)
-
-    # Préparer les données
-    X = data.drop('quality', axis=1)
-    y = data['quality']
-
-    # Diviser les données
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
-
-    # Créer le modèle
-    model = GradientBoostingClassifier(random_state=42)
-
-    # Définir les hyperparamètres à optimiser
-    param_grid = {
-        'n_estimators': [5, 10, 20],
-        'learning_rate': [0.01, 0.1, 1],
-        'max_depth': [1, 3, 5]
-    }
-
-    # Utiliser la validation croisée pour optimiser les hyperparamètres
-    grid_search = GridSearchCV(model, param_grid, cv=5, scoring='accuracy')
-    grid_search.fit(X_train, y_train)
-
-    # Afficher les meilleurs hyperparamètres
-    print("Best parameters: ", grid_search.best_params_)
-
-    # Utiliser le meilleur modèle pour faire des prédictions
-    best_model = grid_search.best_estimator_
-    predictions = best_model.predict(X_test)
-
-    # Classification
-    seuil_classification = 5
-    predictions_classe = ['good' if p > seuil_classification else 'bad' for p in predictions]
-
-    Best parameters:  {'learning_rate': 0.1, 'max_depth': 5, 'n_estimators': 20}
-
-    from sklearn.metrics import accuracy_score, recall_score, f1_score, mean_squared_error, r2_score
-    import numpy as np
-
-    # Supposons que y_test sont vos vraies étiquettes et predictions sont vos étiquettes prédites
-    # y_test = ...
-    # predictions = ...
-
-    # Précision
-    precision = accuracy_score(y_test, predictions)
-    print(f'Précision: {precision}')
-
-    # Rappel
-    rappel = recall_score(y_test, predictions, average='macro')
-    print(f'Rappel: {rappel}')
-
-    # Score F1
-    f1 = f1_score(y_test, predictions, average='macro')
-    print(f'Score F1: {f1}')
-
-    # Erreur quadratique moyenne (RMSE)
-    rmse = np.sqrt(mean_squared_error(y_test, predictions))
-    print(f'RMSE: {rmse}')
-
-    # Coefficient de détermination (R²)
-    r2 = r2_score(y_test, predictions)
-    print(f'R²: {r2}')
-
-    Précision: 0.59375
-    Rappel: 0.29036796536796533
-    Score F1: 0.29540768497943914
-    RMSE: 0.7373940601876312
-    R²: 0.16794931185463025
+*Code comments are in French.*
